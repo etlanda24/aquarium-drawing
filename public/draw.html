@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Draw a Sea Friend 🎨</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #bde0fe 0%, #a2d2ff 100%);
+    display: flex; flex-direction: column;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 22px; color: #173753; margin-right: 8px; }
+  #types { display: flex; gap: 8px; flex-wrap: wrap; }
+  .type-btn {
+    border: 3px solid transparent; border-radius: 14px;
+    background: rgba(255,255,255,.75); padding: 4px 8px 0;
+    cursor: pointer; text-align: center; color: #173753;
+    font-size: 11px; font-weight: 700;
+  }
+  .type-btn canvas { display: block; width: 72px; height: 54px; }
+  .type-btn.active { border-color: #ff6b6b; background: #fff; box-shadow: 0 4px 10px rgba(23,55,83,.2); }
+
+  /* --- 3-column layout: colors | canvas | tools --- */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: clamp(136px, 14vw, 168px) 1fr clamp(184px, 19vw, 224px);
+    grid-template-areas: "colors canvas tools";
+    gap: 12px;
+    padding: 0 16px 12px;
+    min-height: 0;
+  }
+  #stage {
+    grid-area: canvas;
+    display: flex; align-items: center; justify-content: center; min-width: 0;
+  }
+  #board {
+    background: #f6fbff; border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(23,55,83,.25);
+    max-width: 100%; max-height: 100%;
+    touch-action: none; cursor: crosshair;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 800; color: #4a6fa5;
+    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px;
+  }
+
+  /* --- left: color panel --- */
+  #color-panel {
+    grid-area: colors;
+    display: flex; flex-direction: column; gap: 8px;
+    background: rgba(255,255,255,.7); border-radius: 20px; padding: 12px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0;
+  }
+  #palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .swatch {
+    aspect-ratio: 1; border-radius: 8px; cursor: pointer;
+    border: 2px solid rgba(23,55,83,.15);
+  }
+  .swatch.active { border: 3px solid #173753; transform: scale(1.15); }
+  #custom-color {
+    width: 100%; height: 30px; border: 2px solid #d6e6f5;
+    border-radius: 10px; background: #fff; cursor: pointer; margin-top: 2px;
+  }
+
+  /* --- right: tool panel --- */
+  #tool-panel {
+    grid-area: tools;
+    display: flex; flex-direction: column; gap: 9px;
+    background: rgba(255,255,255,.7); border-radius: 20px; padding: 12px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0;
+  }
+
+  /* tools: 3-col grid */
+  #tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .tool-btn {
+    border: 2px solid #d6e6f5; border-radius: 12px; background: #fff;
+    padding: 6px 4px; font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    height: 44px;
+  }
+  .tool-btn.active { border-color: #ff6b6b; background: #ffe9e9; }
+
+  /* sizes */
+  #sizes { display: flex; gap: 6px; }
+  .size-btn {
+    flex: 1; border: 2px solid #d6e6f5; border-radius: 12px; background: #fff;
+    padding: 0; height: 40px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .size-btn.active { border-color: #ff6b6b; background: #ffe9e9; }
+  .size-dot { background: #173753; border-radius: 50%; }
+
+  /* fish size slider */
+  #fish-size-row { display: flex; align-items: center; gap: 8px; }
+  #fish-size-label { font-size: 13px; font-weight: 800; color: #ff6b6b; min-width: 28px; text-align: right; }
+  #fish-size-slider {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 3px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, #ff6b6b 0%, #ff6b6b var(--pct, 0%), #d6e6f5 var(--pct, 0%), #d6e6f5 100%);
+  }
+  #fish-size-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 3px solid #ff6b6b; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(255,107,107,.4);
+  }
+  #fish-size-slider::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 3px solid #ff6b6b; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(255,107,107,.4);
+  }
+
+  /* actions */
+  .row { display: flex; gap: 6px; }
+  .action-btn {
+    flex: 1; border: 2px solid #d6e6f5; border-radius: 12px; background: #fff;
+    padding: 8px 6px; font-size: 14px; font-weight: 700; cursor: pointer; color: #173753;
+    white-space: nowrap; text-align: center;
+  }
+
+  /* name + publish */
+  #name-input {
+    border: 2px solid #d6e6f5; border-radius: 12px; padding: 9px 10px;
+    font-size: 15px; width: 100%; background: #fff; color: #173753;
+  }
+  #publish {
+    border: 0; border-radius: 16px; padding: 13px;
+    font-size: 16px; font-weight: 800; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+    box-shadow: 0 6px 16px rgba(255,107,107,.45);
+    line-height: 1.3;
+  }
+  #publish:active { transform: scale(.97); }
+
+  /* --- tablet (≤1100px = all iPads): stacked bottom panels --- */
+  @media (max-width: 1100px) {
+    header { padding: 8px 12px; }
+    .type-btn canvas { width: 52px; height: 39px; }
+    .type-btn { font-size: 10px; }
+
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "canvas"
+        "tools"
+        "colors";
+      padding: 0 10px 10px;
+      gap: 8px;
+    }
+
+    /* tool panel: compact grid + horizontal-scroll tool strip */
+    #tool-panel {
+      overflow: visible;
+      padding: 10px;
+      border-radius: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: end;
+      gap: 8px 10px;
+    }
+    /* tools strip — full width, horizontal scroll */
+    #tool-panel > div:nth-child(1) { grid-column: 1 / -1; }
+    #tools {
+      display: flex; flex-wrap: nowrap;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      gap: 6px; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    #tools::-webkit-scrollbar { display: none; }
+    .tool-btn { flex: 0 0 52px; height: 52px; font-size: 24px; border-radius: 14px; }
+    /* brush(2) | fix-it(3) share a row; fish-size(4) | name(5) share a row */
+    #tool-panel > div:nth-child(4) { grid-column: 1 / -1; }
+    #tool-panel > div:nth-child(5) { grid-column: 1 / -1; }
+    /* publish — full width, prominent, sits right under settings */
+    #publish { grid-column: 1 / -1; margin-top: 0; padding: 14px; font-size: 16px; }
+
+    /* color panel: horizontal strip */
+    #color-panel {
+      overflow: visible;
+      padding: 10px;
+      border-radius: 16px;
+    }
+    #palette { grid-template-columns: repeat(12, 1fr); gap: 5px; }
+    #custom-color { height: 28px; }
+  }
+
+  /* --- phone (≤600px): tighter --- */
+  @media (max-width: 600px) {
+    header h1 { font-size: 17px; }
+    .type-btn canvas { width: 44px; height: 33px; }
+
+    #tool-panel { grid-template-columns: 1fr 1fr; padding: 8px; }
+    .tool-btn { flex: 0 0 46px; height: 46px; font-size: 21px; }
+    #tool-panel > div:nth-child(4) { grid-column: 1 / -1; }
+    #tool-panel > div:nth-child(5) { grid-column: 1 / -1; }
+    #publish { grid-column: 1 / -1; padding: 11px; }
+
+    #palette { grid-template-columns: repeat(9, 1fr); }
+  }
+
+  /* --- toast --- */
+  #toast {
+    position: fixed; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(23,55,83,.45); z-index: 10;
+  }
+  #toast.show { display: flex; }
+  #toast .card {
+    background: #fff; border-radius: 24px; padding: 32px 40px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3); color: #173753;
+  }
+  #toast .card .big { font-size: 56px; }
+  #toast .card h2 { margin: 8px 0 16px; }
+  #toast .card button {
+    border: 0; border-radius: 14px; padding: 12px 24px; font-size: 16px; font-weight: 700;
+    background: #4cc9f0; color: #fff; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎨 Draw a Sea Friend</h1>
+    <div id="types"></div>
+  </header>
+  <main>
+    <!-- left: colors -->
+    <aside id="color-panel">
+      <div class="section-label">Colors</div>
+      <div id="palette"></div>
+      <input type="color" id="custom-color" value="#ff6b6b" title="Custom color">
+    </aside>
+
+    <!-- center: canvas -->
+    <div id="stage"><canvas id="board"></canvas></div>
+
+    <!-- right: tools + settings + publish -->
+    <aside id="tool-panel">
+      <div>
+        <div class="section-label">Tool</div>
+        <div id="tools">
+          <button class="tool-btn active" data-tool="fill" title="Tap a part to fill it">🪣</button>
+          <button class="tool-btn" data-tool="brush" title="Paint">🖌️</button>
+          <button class="tool-btn" data-tool="marker" title="See-through marker">🖍️</button>
+          <button class="tool-btn" data-tool="rainbow" title="Rainbow brush">🌈</button>
+          <button class="tool-btn" data-tool="spray" title="Spray paint">💨</button>
+          <button class="tool-btn" data-tool="glitter" title="Glitter">✨</button>
+          <button class="tool-btn" data-tool="star" title="Star stamp">⭐</button>
+          <button class="tool-btn" data-tool="heart" title="Heart stamp">❤️</button>
+          <button class="tool-btn" data-tool="eraser" title="Erase paint">🧽</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Brush size</div>
+        <div id="sizes">
+          <button class="size-btn" data-size="8"><span class="size-dot" style="width:8px;height:8px"></span></button>
+          <button class="size-btn active" data-size="18"><span class="size-dot" style="width:14px;height:14px"></span></button>
+          <button class="size-btn" data-size="36"><span class="size-dot" style="width:22px;height:22px"></span></button>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Fix it</div>
+        <div class="row">
+          <button class="action-btn" id="undo">↩️ Undo</button>
+          <button class="action-btn" id="reset">🗑️ Restart</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Fish size</div>
+        <div id="fish-size-row">
+          <input id="fish-size-slider" type="range" min="1" max="10" step="1" value="1">
+          <span id="fish-size-label">1×</span>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Name your friend</div>
+        <input id="name-input" maxlength="24" placeholder="e.g. Bubbles">
+      </div>
+      <button id="publish">🌊 Send to Aquarium!</button>
+    </aside>
+  </main>
+
+  <div id="toast">
+    <div class="card">
+      <div class="big">🐠💨</div>
+      <h2 id="toast-msg">Swimming to the aquarium!</h2>
+      <button id="toast-again">Draw another one</button>
+    </div>
+  </div>
+
+  <script src="/templates.js"></script>
+  <script src="/draw.js"></script>
+</body>
+</html>

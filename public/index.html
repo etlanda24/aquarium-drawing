@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🐠 The Aquarium</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #023e8a; }
+  #tank { display: block; width: 100vw; height: 100vh; }
+  #draw-btn {
+    position: fixed; left: 16px; bottom: 16px;
+    background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+    color: #fff; border: 0;
+    border-radius: 28px; padding: 14px 22px;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,107,107,.5);
+    transition: transform .15s, box-shadow .15s;
+  }
+  #draw-btn:hover { transform: scale(1.05); box-shadow: 0 8px 26px rgba(255,107,107,.65); }
+  #draw-btn:active { transform: scale(.97); }
+  #sound-btn {
+    position: fixed; right: 16px; top: 16px;
+    width: 48px; height: 48px; font-size: 22px;
+    background: rgba(2, 36, 76, .72); color: #cdeeff;
+    border: 1px solid rgba(160, 220, 255, .35);
+    border-radius: 50%; cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  #sound-btn.on { background: rgba(76, 201, 240, .35); }
+  #clear-btn {
+    position: fixed; right: 74px; top: 16px;
+    height: 48px; font-size: 13px; font-weight: 700;
+    padding: 0 14px;
+    background: rgba(2, 36, 76, .72); color: #ffcdd2;
+    border: 1px solid rgba(255, 160, 160, .35);
+    border-radius: 24px; cursor: pointer;
+    backdrop-filter: blur(6px);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #clear-btn:hover { background: rgba(180, 40, 40, .55); color: #fff; }
+  #confirm-overlay {
+    display: none; position: fixed; inset: 0;
+    align-items: center; justify-content: center;
+    background: rgba(2, 20, 50, .6); z-index: 20;
+    backdrop-filter: blur(4px);
+  }
+  #confirm-overlay.show { display: flex; }
+  #confirm-card {
+    background: rgba(2, 36, 76, .95); color: #cdeeff;
+    border: 1px solid rgba(160, 220, 255, .35);
+    border-radius: 20px; padding: 28px 32px; text-align: center;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  #confirm-card p { margin: 8px 0 20px; font-size: 15px; opacity: .8; }
+  #confirm-card .btns { display: flex; gap: 10px; justify-content: center; }
+  #confirm-card button {
+    border: 0; border-radius: 12px; padding: 10px 22px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  #confirm-yes { background: #e63946; color: #fff; }
+  #confirm-no  { background: rgba(160,220,255,.2); color: #cdeeff; }
+</style>
+</head>
+<body>
+  <canvas id="tank"></canvas>
+  <button id="draw-btn" onclick="window.open(this.dataset.href||'/draw','_blank')">🎨 Draw a Sea Friend</button>
+  <button id="sound-btn" title="Sound on/off">🔇</button>
+  <button id="clear-btn" title="Clear all fish">🗑️ Clear</button>
+  <div id="confirm-overlay">
+    <div id="confirm-card">
+      <div style="font-size:40px">🐠💨</div>
+      <p>Send all fish away?</p>
+      <div class="btns">
+        <button id="confirm-yes">Clear all</button>
+        <button id="confirm-no">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script src="/sound.js"></script>
+  <script src="/aquarium.js"></script>
+  <script>
+    const overlay = document.getElementById('confirm-overlay');
+    const qs = (() => { const s = new URLSearchParams(location.search).get('s'); return s ? `?s=${s}` : ''; })();
+    document.getElementById('clear-btn').addEventListener('click', () => overlay.classList.add('show'));
+    document.getElementById('confirm-no').addEventListener('click', () => overlay.classList.remove('show'));
+    document.getElementById('confirm-yes').addEventListener('click', async () => {
+      overlay.classList.remove('show');
+      await fetch(`/api/creatures${qs}`, { method: 'DELETE' });
+    });
+  </script>
+</body>
+</html>
